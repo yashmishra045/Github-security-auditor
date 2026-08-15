@@ -1,0 +1,12 @@
+Flask
+Flask-SocketIO
+Flask-SQLAlchemy
+PyGithub
+requests
+PyYAML
+configparser
+python-socketio
+python-engineio
+SQLAlchemy
+typing-extensions
+tenacity

@@ -1,0 +1,34 @@
+.dark-theme {
+  --primary-color: #4895ef;
+  --secondary-color: #4361ee;
+  --dark-color: #f8f9fa;
+  --light-color: #212529;
+}
+
+.dark-theme body {
+  background-color: #121212;
+  color: #e0e0e0;
+}
+
+.dark-theme .dashboard-container {
+  background-color: rgba(33, 37, 41, 0.9);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+}
+
+.dark-theme .card {
+  background-color: #2d2d2d;
+  color: #e0e0e0;
+}
+
+.dark-theme .table {
+  color: #e0e0e0;
+}
+
+.dark-theme .table-light {
+  background-color: #343a40;
+  color: #e0e0e0;
+}
+
+.dark-theme .text-muted {
+  color: #9e9e9e !important;
+}

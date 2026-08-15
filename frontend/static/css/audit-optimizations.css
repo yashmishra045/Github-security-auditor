@@ -1,0 +1,180 @@
+/* Audit Report Performance Optimizations */
+
+/* Smooth scrolling for table container */
+#auditTableContainer {
+    scroll-behavior: smooth;
+    scrollbar-width: thin;
+    scrollbar-color: #6c757d #f8f9fa;
+}
+
+#auditTableContainer::-webkit-scrollbar {
+    width: 8px;
+}
+
+#auditTableContainer::-webkit-scrollbar-track {
+    background: #f8f9fa;
+    border-radius: 4px;
+}
+
+#auditTableContainer::-webkit-scrollbar-thumb {
+    background: #6c757d;
+    border-radius: 4px;
+}
+
+#auditTableContainer::-webkit-scrollbar-thumb:hover {
+    background: #495057;
+}
+
+/* Sticky header optimization */
+.sticky-top {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--bs-light) !important;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+/* Row hover effects */
+#auditTable tbody tr {
+    transition: background-color 0.15s ease-in-out;
+}
+
+#auditTable tbody tr:hover {
+    background-color: rgba(13, 110, 253, 0.05);
+}
+
+/* Loading states */
+.loading-row {
+    animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+    0% { opacity: 1; }
+    50% { opacity: 0.5; }
+    100% { opacity: 1; }
+}
+
+/* Spinner animation */
+.spin {
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+/* Filter controls styling */
+.filter-controls {
+    background: #f8f9fa;
+    border-radius: 0.375rem;
+    padding: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+/* Pagination improvements */
+.pagination .page-link {
+    transition: all 0.15s ease-in-out;
+}
+
+.pagination .page-link:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+/* Text truncation with tooltip */
+.text-truncate-tooltip {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: help;
+}
+
+/* Badge improvements */
+.badge {
+    font-size: 0.75em;
+    font-weight: 600;
+}
+
+/* Responsive table improvements */
+@media (max-width: 768px) {
+    #auditTableContainer {
+        height: 400px;
+    }
+    
+    .filter-controls {
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    
+    .filter-controls .input-group,
+    .filter-controls .form-select {
+        width: 100% !important;
+    }
+}
+
+/* Performance optimizations */
+.table {
+    table-layout: fixed;
+}
+
+.table td {
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+}
+
+/* Smooth transitions for filter count badge */
+#filterCount {
+    transition: all 0.3s ease-in-out;
+}
+
+/* Loading skeleton for better UX */
+.skeleton {
+    background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+    background-size: 200% 100%;
+    animation: loading 1.5s infinite;
+}
+
+@keyframes loading {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+/* Improved modal for full details */
+.modal-body code {
+    background-color: #f8f9fa;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    font-size: 0.875em;
+}
+
+/* Status and severity badge consistency */
+.badge.bg-success { background-color: #198754 !important; }
+.badge.bg-warning { background-color: #ffc107 !important; color: #000 !important; }
+.badge.bg-danger { background-color: #dc3545 !important; }
+.badge.bg-info { background-color: #0dcaf0 !important; color: #000 !important; }
+.badge.bg-secondary { background-color: #6c757d !important; }
+
+/* Improved focus states for accessibility */
+.form-control:focus,
+.form-select:focus {
+    border-color: #86b7fe;
+    box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+}
+
+/* Better visual hierarchy */
+.card-header h4 {
+    font-weight: 600;
+    color: #495057;
+}
+
+/* Optimized chart containers */
+.chart-container {
+    position: relative;
+    height: 200px;
+    margin-bottom: 1rem;
+}
+
+.chart-container canvas {
+    max-height: 100%;
+}

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>Manage Organizations</h2>
+    {% if error %}
+        <div class="alert alert-danger">{{ error }}</div>
+    {% endif %}
+    <div class="row">
+        <div class="col-md-6">
+            <h4>Add Organization</h4>
+            <form method="POST" action="{{ url_for('add_organization') }}">
+                <div class="mb-3">
+                    <label for="name" class="form-label">Organization Name</label>
+                    <input type="text" class="form-control" id="name" name="name" required>
+                </div>
+                <div class="mb-3">
+                    <label for="github_token" class="form-label">GitHub Token</label>
+                    <input type="text" class="form-control" id="github_token" name="github_token" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Add Organization</button>
+            </form>
+            {% if edit_org %}
+            <hr>
+            <h4>Edit Organization</h4>
+            <form method="POST" action="{{ url_for('edit_organization', org_id=edit_org.id) }}">
+                <div class="mb-3">
+                    <label for="edit_name" class="form-label">Organization Name</label>
+                    <input type="text" class="form-control" id="edit_name" name="name" value="{{ edit_org.name }}" required>
+                </div>
+                <div class="mb-3">
+                    <label for="edit_github_token" class="form-label">GitHub Token</label>
+                    <input type="text" class="form-control" id="edit_github_token" name="github_token" value="{{ edit_org.github_token }}" required>
+                </div>
+                <button type="submit" class="btn btn-success">Save Changes</button>
+                <a href="{{ url_for('list_organizations') }}" class="btn btn-secondary">Cancel</a>
+            </form>
+            {% endif %}
+        </div>
+        <div class="col-md-6">
+            <h4>Existing Organizations</h4>
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for org in organizations %}
+                    <tr>
+                        <td>{{ org.name }}</td>
+                        <td>
+                            <a href="{{ url_for('edit_organization', org_id=org.id) }}" class="btn btn-sm btn-warning">Edit</a>
+                            <form method="POST" action="{{ url_for('delete_organization', org_id=org.id) }}" style="display:inline-block;">
+                                <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Delete this organization?');">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %} 

@@ -1,0 +1,123 @@
+.audit-logs-container {
+    font-family: 'Courier New', monospace;
+    font-size: 0.85rem;
+    line-height: 1.4;
+}
+
+.log-entry {
+    border-bottom: 1px solid #e9ecef;
+    padding: 2px 0;
+}
+
+.log-entry:last-child {
+    border-bottom: none;
+}
+
+.audit-status {
+    text-align: center;
+}
+
+#audit-control-panel,
+#audit-logs-panel {
+    background-color: #ffffff;
+    color: #333;
+    border: none;
+    border-radius: 15px;
+    overflow: hidden;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+}
+
+#audit-control-panel:hover,
+#audit-logs-panel:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 30px rgba(0, 0, 0, 0.05);
+}
+
+#audit-control-panel .card-header,
+#audit-logs-panel .card-header {
+    background-color: #f8f9fa;
+    color: #333;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+.dark-theme #audit-control-panel,
+.dark-theme #audit-logs-panel {
+    background-color: #2d2d2d;
+    color: #e0e0e0;
+}
+
+.dark-theme #audit-control-panel .card-header,
+.dark-theme #audit-logs-panel .card-header {
+    background-color: #2d2d2d;
+    color: #e0e0e0;
+    border-bottom: 1px solid #4a4a4a;
+}
+
+#audit-logs {
+    background: #f8f9fa;
+    border: 1px solid #e0e0e0;
+}
+
+.dark-theme #audit-logs {
+    background: #343a40 !important;
+    border: 2px solid #6c757d !important;
+    color: #ffffff !important;
+}
+
+.dark-theme #audit-logs .text-muted {
+    color: #adb5bd !important;
+}
+
+#audit-progress-control {
+    height: 20px;
+    background-color: #e9ecef;
+    border-radius: 0.375rem;
+    margin-top: 10px;
+}
+
+#audit-progress-control .progress-bar {
+    height: 100%;
+    transition: width 0.6s ease;
+}
+
+.dark-theme #audit-progress-control {
+    background-color: #495057;
+}
+
+.progress {
+    height: 8px;
+}
+
+.btn-group .btn {
+    border-radius: 0;
+}
+
+.btn-group .btn:first-child {
+    border-top-left-radius: 0.375rem;
+    border-bottom-left-radius: 0.375rem;
+}
+
+.btn-group .btn:last-child {
+    border-top-right-radius: 0.375rem;
+    border-bottom-right-radius: 0.375rem;
+}
+
+.audit-logs-container::-webkit-scrollbar {
+    width: 8px;
+}
+
+.audit-logs-container::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 4px;
+}
+
+.audit-logs-container::-webkit-scrollbar-thumb {
+    background: #888;
+    border-radius: 4px;
+}
+
+.audit-logs-container::-webkit-scrollbar-thumb:hover {
+    background: #555;
+}

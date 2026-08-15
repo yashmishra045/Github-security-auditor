@@ -1,0 +1,38 @@
+# Virtual environment
+venv/
+.venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Secrets / credentials
+backend/audits/config.ini
+
+# SQLite databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Runtime generated files
+backend/audit_logs/
+backend/audit_reports/
+frontend/audit_states/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+# Python build files
+*.egg-info/
+dist/
+build/

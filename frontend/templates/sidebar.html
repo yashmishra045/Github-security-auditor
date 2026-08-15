@@ -1,0 +1,239 @@
+<div class="sidebar bg-transparent" id="sidebar">
+    <div class="sidebar-header p-3 border-bottom" style="border-bottom-color: rgba(0,0,0,0.1);">
+        <div class="d-flex align-items-center justify-content-between">
+            <h5 class="mb-0">Navigation</h5>
+            <button class="btn-close d-md-none" id="closeSidebar" aria-label="Close"></button>
+        </div>
+    </div>
+    
+    <div class="sidebar-content p-3">
+        <ul class="nav flex-column">
+            <li class="nav-item mb-2">
+                <a class="nav-link d-flex align-items-center {{ 'active' if request.path == '/' else '' }}" href="/">
+                    <i class="bi bi-speedometer2 me-2"></i>
+                    <span>Dashboard</span>
+                </a>
+            </li>
+            
+            <li class="nav-item mb-3">
+                <div class="sidebar-heading d-flex justify-content-between align-items-center px-2 mb-1">
+                    <span class="text-muted small text-uppercase">Audit Categories</span>
+                </div>
+                
+                <ul class="nav flex-column ms-2">
+                    <li class="nav-item">
+                        <a class="nav-link d-flex align-items-center {{ 'active' if 'access_control' in request.path else '' }}" 
+                           href="/audit/1.access_control_audit{% if request.args.get('org_id') %}?org_id={{ request.args.get('org_id') }}{% elif session.get('selected_org_id') %}?org_id={{ session.get('selected_org_id') }}{% endif %}">
+                            <i class="bi bi-person-lock me-2"></i>
+                            <span>Access Control</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link d-flex align-items-center {{ 'active' if 'configuration_visibility' in request.path else '' }}" 
+                           href="/audit/2.configuration_visibility_audit{% if request.args.get('org_id') %}?org_id={{ request.args.get('org_id') }}{% elif session.get('selected_org_id') %}?org_id={{ session.get('selected_org_id') }}{% endif %}">
+                            <i class="bi bi-eye me-2"></i>
+                            <span>Configuration & Visibility</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link d-flex align-items-center {{ 'active' if 'branch_pr_protection' in request.path else '' }}" 
+                           href="/audit/3.branch_pr_protection_audit{% if request.args.get('org_id') %}?org_id={{ request.args.get('org_id') }}{% elif session.get('selected_org_id') %}?org_id={{ session.get('selected_org_id') }}{% endif %}">
+                            <i class="bi bi-git me-2"></i>
+                            <span>Branch & PR Protection</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link d-flex align-items-center {{ 'active' if 'secret_scanning' in request.path else '' }}" 
+                           href="/audit/4.secret_scanning_leak_detection{% if request.args.get('org_id') %}?org_id={{ request.args.get('org_id') }}{% elif session.get('selected_org_id') %}?org_id={{ session.get('selected_org_id') }}{% endif %}">
+                            <i class="bi bi-key me-2"></i>
+                            <span>Secret Scanning</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link d-flex align-items-center {{ 'active' if 'dependency_package' in request.path else '' }}" 
+                           href="/audit/5.dependency_package_vulnerability_audit{% if request.args.get('org_id') %}?org_id={{ request.args.get('org_id') }}{% elif session.get('selected_org_id') %}?org_id={{ session.get('selected_org_id') }}{% endif %}">
+                            <i class="bi bi-box me-2"></i>
+                            <span>Dependencies & Packages</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link d-flex align-items-center {{ 'active' if 'ci_cd' in request.path else '' }}" 
+                           href="/audit/6.ci_cd_github_actions_audit{% if request.args.get('org_id') %}?org_id={{ request.args.get('org_id') }}{% elif session.get('selected_org_id') %}?org_id={{ session.get('selected_org_id') }}{% endif %}">
+                            <i class="bi bi-gear me-2"></i>
+                            <span>CI/CD & GitHub Actions</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link d-flex align-items-center {{ 'active' if 'code_commit' in request.path else '' }}" 
+                           href="/audit/7.code_commit_review_audit{% if request.args.get('org_id') %}?org_id={{ request.args.get('org_id') }}{% elif session.get('selected_org_id') %}?org_id={{ session.get('selected_org_id') }}{% endif %}">
+                            <i class="bi bi-code-square me-2"></i>
+                            <span>Code & Commit Review</span>
+                        </a>
+                    </li>
+                </ul>
+            </li>
+            
+            <li class="nav-item mb-2">
+                <a class="nav-link d-flex align-items-center {{ 'active' if request.path == '/sbom-viewer' else '' }}" 
+                   href="/sbom-viewer{% if request.args.get('org_id') %}?org_id={{ request.args.get('org_id') }}{% elif session.get('selected_org_id') %}?org_id={{ session.get('selected_org_id') }}{% endif %}">
+                    <i class="bi bi-file-earmark-text me-2"></i>
+                    <span>SBOM Viewer</span>
+                </a>
+            </li>
+            <li class="nav-item mb-2">
+                <a class="nav-link d-flex align-items-center {{ 'active' if request.path == '/settings' else '' }}" href="/settings">
+                    <i class="bi bi-gear-fill me-2"></i>
+                    <span>Settings</span>
+                </a>
+            </li>
+            <li class="nav-item mb-2">
+                <a class="nav-link d-flex align-items-center {{ 'active' if request.path == '/organizations' else '' }}" href="/organizations">
+                    <i class="bi bi-people-fill me-2"></i>
+                    <span>Manage Organizations</span>
+                </a>
+            </li>
+            
+
+        </ul>
+    </div>
+</div>
+
+<!-- Sidebar Toggle Button -->
+<button class="btn btn-primary position-fixed" id="sidebarToggle" 
+        style="bottom: 20px; right: 20px; z-index: 1030; border-radius: 50%; width: 50px; height: 50px; display: none;">
+    <i class="bi bi-list"></i>
+</button>
+
+<style>
+    .sidebar {
+        width: 280px;
+        height: calc(100vh - 76px);
+        position: fixed;
+        top: 76px; /* Navbar height + margin */
+        left: 10px;
+        z-index: 1000;
+        overflow-y: auto;
+        transition: all 0.3s ease;
+        backdrop-filter: blur(10px);
+        background-color: rgba(255, 255, 255, 0.7);
+        border-radius: 15px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+    }
+    
+    .sidebar-hidden {
+        transform: translateX(-100%);
+    }
+    
+    .sidebar .nav-link {
+        color: var(--dark-color);
+        border-radius: 5px;
+        transition: all 0.2s ease;
+    }
+    
+    .sidebar .nav-link:hover {
+        background-color: rgba(67, 97, 238, 0.1);
+    }
+    
+    .sidebar .nav-link.active {
+        background-color: var(--primary-color);
+        color: white;
+    }
+    
+    /* Dark theme styles */
+    .dark-theme .sidebar {
+        background-color: rgba(45, 45, 45, 0.8) !important;
+        backdrop-filter: blur(10px);
+    }
+    
+    .dark-theme .sidebar-header {
+        border-bottom-color: rgba(68, 68, 68, 0.5) !important;
+    }
+    
+    .dark-theme .sidebar .nav-link {
+        color: #e0e0e0;
+    }
+    
+    .dark-theme .sidebar .nav-link:hover {
+        background-color: rgba(72, 149, 239, 0.2);
+    }
+    
+    .dark-theme .sidebar .text-muted {
+        color: #9e9e9e !important;
+    }
+    
+    /* Responsive styles */
+    @media (max-width: 767.98px) {
+        .sidebar {
+            transform: translateX(-100%);
+        }
+        
+        .sidebar.show {
+            transform: translateX(0) !important;
+        }
+        
+        .content-wrapper {
+            margin-left: 0 !important;
+        }
+    }
+    
+    @media (min-width: 768px) {
+        .content-wrapper {
+            transition: all 0.3s ease;
+            margin-left: 290px; /* Sidebar width + left margin */
+        }
+        
+        .sidebar.show {
+            transform: translateX(0) !important;
+        }
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const sidebar = document.getElementById('sidebar');
+        const sidebarToggle = document.getElementById('sidebarToggle');
+        const closeSidebar = document.getElementById('closeSidebar');
+        
+        // Show/hide sidebar based on scroll position
+        function toggleSidebarVisibility() {
+            const isDashboardPage = window.location.pathname === '/' || window.location.pathname === '/dashboard';
+            
+            if (window.scrollY <= 100) { // Show when at top of page
+                sidebar.classList.remove('sidebar-hidden');
+                if (window.innerWidth >= 768) { // Only for desktop
+                    document.querySelector('.content-wrapper').style.marginLeft = '290px';
+                }
+                sidebarToggle.style.display = 'none';
+            } else { // Hide when scrolled down
+                sidebar.classList.add('sidebar-hidden');
+                
+                // Only adjust margin if not on dashboard page
+                if (!isDashboardPage) {
+                    document.querySelector('.content-wrapper').style.marginLeft = '0';
+                }
+                
+                sidebarToggle.style.display = 'block';
+            }
+        }
+        
+        // Initial check
+        toggleSidebarVisibility();
+        
+        // Listen for scroll events
+        window.addEventListener('scroll', toggleSidebarVisibility);
+        
+        // Mobile toggle button
+        if (sidebarToggle) {
+            sidebarToggle.addEventListener('click', function() {
+                sidebar.classList.toggle('show');
+            });
+        }
+        
+        // Close button
+        if (closeSidebar) {
+            closeSidebar.addEventListener('click', function() {
+                sidebar.classList.remove('show');
+            });
+        }
+    });
+</script>

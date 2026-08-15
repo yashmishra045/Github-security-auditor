@@ -1,0 +1,319 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="mb-4">
+  <div class="row g-2 align-items-center">
+    <div class="col-auto">
+      <label for="org_id" class="col-form-label">Organization:</label>
+    </div>
+    <div class="col-auto">
+      <select id="org_id" name="org_id" class="form-select" required onchange="if(this.value) window.location='/?org_id='+this.value;">
+        <option value="" disabled {% if not selected_org %}selected{% endif %}>Select organization</option>
+        {% for org in organizations %}
+          <option value="{{ org.id }}" {% if selected_org and org.id == selected_org.id %}selected{% endif %}>{{ org.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+</div>
+<div class="dashboard-container w-100" id="dashboard-content" data-animate="fadeIn">
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-md-4 mb-4" data-animate="fadeInUp" data-animate-delay="100">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <span class="text-muted">Security Score</span>
+                            <div class="d-flex align-items-center">
+                                <h2 class="mt-2 mb-0" id="security-score">{{ scoreData.scores[0].value }}%</h2>
+                                <div class="spinner-border spinner-border-sm text-primary ms-2 d-none" id="security-score-loading" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                            </div>
+                            <span class="text-{{ 'success' if scoreData.scores[0].change >= 0 else 'danger' }} small" id="score-change">
+                                <i class="bi bi-arrow-{{ 'up' if scoreData.scores[0].change >= 0 else 'down' }}"></i> {{ scoreData.scores[0].change|abs }}% from last month
+                            </span>
+                        </div>
+                        <div class="icon-shape bg-light-primary text-primary rounded-circle">
+                            <i class="bi bi-shield-check fs-4"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <div class="sparkline">
+                            <canvas id="scoreTrendChart" height="50"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4 mb-4" data-animate="fadeInUp" data-animate-delay="200">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <span class="text-muted">Open Issues</span>
+                            <div class="d-flex align-items-center">
+                                <h2 class="mt-2 mb-0" id="open-issues">{{ status.issues_count }}</h2>
+                                <div class="spinner-border spinner-border-sm text-danger ms-2 d-none" id="issues-loading" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                            </div>
+                            <span class="text-danger small" id="issues-change">
+                                {% if status.issues_history|length > 1 %}
+                                    {% set diff = status.issues_history[-1].open_issues - status.issues_history[-2].open_issues %}
+                                    <i class="bi bi-arrow-{{ 'up' if diff > 0 else 'down' }}"></i> {{ diff|abs }} {% if diff > 0 %}new{% else %}resolved{% endif %} this scan
+                                {% else %}
+                                    <i class="bi bi-arrow-right"></i> No change
+                                {% endif %}
+                            </span>
+                        </div>
+                        <div class="icon-shape bg-light-danger text-danger rounded-circle">
+                            <i class="bi bi-exclamation-octagon fs-4"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <div class="sparkline">
+                            <canvas id="issuesTrendChart" height="50"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4 mb-4" data-animate="fadeInUp" data-animate-delay="300">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <span class="text-muted">Critical Issues</span>
+                            <div class="d-flex align-items-center">
+                                <h2 class="mt-2 mb-0 text-danger" id="critical-issues">
+                                    {{ vulnerability_distribution.critical + vulnerability_distribution.high }}
+                                </h2>
+                                <div class="spinner-border spinner-border-sm text-danger ms-2 d-none" id="critical-loading" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                            </div>
+                            <span class="text-muted small" id="critical-breakdown">
+                                {{ vulnerability_distribution.critical }} Critical, {{ vulnerability_distribution.high }} High
+                            </span>
+                        </div>
+                        <div class="icon-shape bg-light-danger text-danger rounded-circle">
+                            <i class="bi bi-shield-exclamation fs-4"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <div class="d-flex justify-content-between text-small mb-2">
+                            <span class="text-muted">Risk Level:</span>
+                            <span class="badge bg-{{ 'danger' if (vulnerability_distribution.critical + vulnerability_distribution.high) > 10 else 'warning' if (vulnerability_distribution.critical + vulnerability_distribution.high) > 5 else 'success' }}">
+                                {% if (vulnerability_distribution.critical + vulnerability_distribution.high) > 10 %}
+                                    High Risk
+                                {% elif (vulnerability_distribution.critical + vulnerability_distribution.high) > 5 %}
+                                    Medium Risk
+                                {% else %}
+                                    Low Risk
+                                {% endif %}
+                            </span>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            {% set total_issues = vulnerability_distribution.critical + vulnerability_distribution.high + vulnerability_distribution.medium + vulnerability_distribution.low %}
+                            {% if total_issues > 0 %}
+                                <div class="progress-bar bg-danger" style="width: {{ (vulnerability_distribution.critical / total_issues * 100)|round(1) }}%" title="Critical: {{ vulnerability_distribution.critical }}"></div>
+                                <div class="progress-bar" style="background-color: var(--orange-color); width: {{ (vulnerability_distribution.high / total_issues * 100)|round(1) }}%" title="High: {{ vulnerability_distribution.high }}"></div>
+                                <div class="progress-bar bg-warning" style="width: {{ (vulnerability_distribution.medium / total_issues * 100)|round(1) }}%" title="Medium: {{ vulnerability_distribution.medium }}"></div>
+                                <div class="progress-bar bg-success" style="width: {{ (vulnerability_distribution.low / total_issues * 100)|round(1) }}%" title="Low: {{ vulnerability_distribution.low }}"></div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+
+    <!-- Main Charts Row -->
+    <div class="row mb-4">
+        <div class="col-lg-6 mb-4" data-animate="fadeInUp" data-animate-delay="400">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-header border-0 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Vulnerability Distribution</h5>
+                    <div class="spinner-border spinner-border-sm text-primary d-none" id="vulnerability-chart-loading" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <ul class="list-group mb-3" id="vulnerability-list">
+                        {% for severity, count in vulnerability_distribution.items() %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                {% if severity|lower == 'critical' %}
+                                    <span class="badge bg-danger me-2">{{ severity|title }}</span>
+                                {% elif severity|lower == 'high' %}
+                                    <span class="badge" style="background-color: var(--orange-color)">{{ severity|title }}</span>
+                                {% elif severity|lower == 'medium' %}
+                                    <span class="badge bg-warning">{{ severity|title }}</span>
+                                {% elif severity|lower == 'low' %}
+                                    <span class="badge bg-success">{{ severity|title }}</span>
+                                {% elif severity|lower == 'info' %}
+                                    <span class="badge" style="background-color: #007bff">{{ severity|title }}</span>
+                                {% else %}
+                                    {{ severity|title }}
+                                {% endif %}
+                                <span class="badge bg-secondary rounded-pill">{{ count }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                    <div class="chart-container" style="height: 250px; width: 100%;">
+                        <canvas id="vulnerabilityChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6 mb-4" data-animate="fadeInUp" data-animate-delay="500">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-header border-0 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Status Distribution</h5>
+                    <div class="spinner-border spinner-border-sm text-primary d-none" id="status-chart-loading" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <ul class="list-group mb-3" id="status-list">
+                    {% for status, count in status_distribution.items() %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            {% if status|lower == 'compliant' %}
+                                <span class="badge bg-success me-2">{{ status|title }}</span>
+                            {% elif status|lower == 'non-compliant' %}
+                                <span class="badge bg-warning">{{ status|title }}</span>
+                            {% elif status|lower == 'pending' %}
+                                <span class="badge" style="background-color: #6c757d">{{ status|title }}</span>
+                            {% elif status|lower == 'error' %}
+                                <span class="badge bg-danger">{{ status|title }}</span>
+                            {% else %}
+                                {{ status|title }}
+                            {% endif %}
+                            <span class="badge bg-secondary rounded-pill">{{ count }}</span>
+                        </li>
+                    {% endfor %}
+                    </ul>
+                    <div class="chart-container" style="height: 250px; width: 100%;">
+                        <canvas id="statusChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Security Score Trend -->
+    <div class="row mb-4">
+        <div class="col-lg-12 mb-4" data-animate="fadeInUp" data-animate-delay="600">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-header border-0 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Security Score Trend</h5>
+                    <div class="spinner-border spinner-border-sm text-primary d-none" id="trend-chart-loading" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container" style="height: 400px;">
+                        <canvas id="auditTrendChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Audit Control Panel -->
+    <div id="audit-control-panel" class="card mt-3">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Audit Control</h5>
+            <div class="btn-group" role="group">
+                <button id="pause-audit" class="btn btn-warning btn-sm">
+                    <i class="bi bi-pause-fill"></i> Pause
+                </button>
+                <button id="resume-audit" class="btn btn-success btn-sm">
+                    <i class="bi bi-play-fill"></i> Resume
+                </button>
+                <button id="stop-audit" class="btn btn-danger btn-sm">
+                    <i class="bi bi-stop-fill"></i> Stop
+                </button>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label class="form-label">Run Individual Module:</label>
+                        <select id="audit-module-select" class="form-select">
+                            <option value="">Select Module</option>
+                            <option value="all">🚀 Run All Modules (Parallel)</option>
+                            <option value="1.access_control_audit">Access Control Audit</option>
+                            <option value="2.configuration_visibility_audit">Configuration Visibility Audit</option>
+                            <option value="3.branch_pr_protection_audit">Branch PR Protection Audit</option>
+                            <option value="4.secret_scanning_leak_detection">Secret Scanning Audit</option>
+                            <option value="5.dependency_package_vulnerability_audit">Dependency Vulnerability Audit</option>
+                            <option value="6.ci_cd_github_actions_audit">CI/CD GitHub Actions Audit</option>
+                            <option value="7.code_commit_review_audit">Code Commit Review Audit</option>
+                        </select>
+                    </div>
+                    <button id="run-individual-audit" class="btn btn-primary">
+                        <i class="bi bi-play-circle"></i> Run Selected Module
+                    </button>
+                </div>
+                <div class="col-md-6">
+                    <div class="audit-status">
+                        <h6>Current Status:</h6>
+                        <span id="audit-status-badge" class="badge bg-secondary">Not Running</span>
+                        <div class="progress mt-2" style="display: none;" id="audit-progress-control">
+                            <div class="progress-bar" role="progressbar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Real-time Audit Logs Panel -->
+    <div id="audit-logs-panel" class="card mt-3">
+        <div class="card-header">
+            <h5 class="mb-0">Real-time Audit Logs</h5>
+        </div>
+        <div class="card-body">
+            <div id="audit-logs" class="audit-logs-container" style="height: 400px; overflow-y: auto; background: #f8f9fa; padding: 10px; border-radius: 5px;">
+                <div class="text-muted">Audit logs will appear here...</div>
+            </div>
+            <div class="mt-2">
+                <button id="clear-logs" class="btn btn-outline-secondary btn-sm">Clear Logs</button>
+                <button id="export-logs" class="btn btn-outline-primary btn-sm">Export Logs</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script id="vulnerability-distribution-data" type="application/json">
+    {{ vulnerability_distribution | tojson }}
+</script>
+<script id="status-distribution-data" type="application/json">
+    {{ status_distribution | tojson }}
+</script>
+<script id="score-history-data" type="application/json">
+    {{ scoreData.history | tojson }}
+</script>
+<script id="issues-history-data" type="application/json">
+    {{ status.issues_history | tojson }}
+</script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialize charts with data from server
+        const vulnerabilityDistributionData = JSON.parse(document.getElementById('vulnerability-distribution-data').textContent);
+        const statusDistributionData = JSON.parse(document.getElementById('status-distribution-data').textContent);
+        const scoreHistoryData = JSON.parse(document.getElementById('score-history-data').textContent);
+        const issuesHistoryData = JSON.parse(document.getElementById('issues-history-data').textContent);
+        initDashboardCharts(vulnerabilityDistributionData, statusDistributionData, scoreHistoryData);
+    });
+</script>
+{% endblock %}

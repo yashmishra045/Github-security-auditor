@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="w-100">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>
+            <i class="bi bi-arrow-left-short" style="cursor:pointer;" onclick="window.history.back()"></i>
+            SBOM Viewer
+            <span class="badge bg-secondary ms-2">{{ selected_org.name }}</span>
+        </h2>
+        {% if sbom_reports %}
+        <button class="btn btn-outline-primary" onclick="regenerateSBOMReports()">
+            <i class="bi bi-arrow-clockwise me-2"></i>Regenerate Reports
+        </button>
+        {% endif %}
+    </div>
+
+    {% if sbom_reports %}
+        <div class="row">
+            {% for report in sbom_reports %}
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0">{{ report.repo_name }}</h5>
+                            <small class="text-muted">{{ report.timestamp.strftime('%Y-%m-%d %H:%M') }}</small>
+                        </div>
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <span class="badge bg-primary">{{ report.repo_name }}</span>
+                                <small class="text-muted">Generated: {{ report.timestamp.strftime('%b %d, %Y') }}</small>
+                            </div>
+                            <div class="d-grid gap-2">
+                                <button class="btn btn-outline-primary" onclick="viewSBOMReport({{ report.id }})">
+                                    <i class="bi bi-eye me-2"></i>View SBOM Report
+                                </button>
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <button class="btn btn-outline-secondary" onclick="downloadSBOMJSON({{ report.id }})" title="Download JSON">
+                                        <i class="bi bi-download me-1"></i>JSON
+                                    </button>
+                                    <button class="btn btn-outline-info" onclick="downloadSBOMHTML({{ report.id }})" title="Download HTML">
+                                        <i class="bi bi-download me-1"></i>HTML
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-file-earmark-text fs-1 text-muted mb-3"></i>
+            <h4 class="text-muted">No SBOM Reports Found</h4>
+            <p class="text-muted">SBOM reports will appear here after running an audit for this organization.</p>
+            <a href="/" class="btn btn-primary">
+                <i class="bi bi-arrow-left me-2"></i>Back to Dashboard
+            </a>
+        </div>
+    {% endif %}
+</div>
+
+<script>
+function viewSBOMReport(reportId) {
+    // Open SBOM report in a new tab
+    window.open(`/sbom-report/${reportId}`, '_blank');
+}
+
+function downloadSBOMHTML(reportId) {
+    // Download HTML report
+    window.open(`/api/sbom-report/${reportId}/download`, '_blank');
+}
+
+function regenerateSBOMReports() {
+    if (confirm('Are you sure you want to regenerate all SBOM reports for this organization? This will update the HTML reports with the latest sunshine.py script.')) {
+        const orgId = {{ selected_org.id }};
+        
+        // Show loading state
+        const button = event.target;
+        const originalText = button.innerHTML;
+        button.innerHTML = '<i class="bi bi-arrow-clockwise me-2"></i>Regenerating...';
+        button.disabled = true;
+        
+        fetch(`/api/sbom-regenerate/${orgId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('SBOM reports regenerated successfully!');
+                location.reload(); // Refresh the page to show updated reports
+            } else {
+                alert('Error regenerating SBOM reports: ' + data.message);
+            }
+        })
+        .catch(error => {
+            alert('Error regenerating SBOM reports: ' + error);
+        })
+        .finally(() => {
+            button.innerHTML = originalText;
+            button.disabled = false;
+        });
+    }
+}
+
+function downloadSBOMJSON(reportId) {
+    fetch(`/api/sbom-report/${reportId}/json`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Create a blob and download the JSON file
+                const blob = new Blob([data.json_data], { type: 'application/json' });
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `sbom-${data.repo_name}.json`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+            } else {
+                alert('Error downloading JSON: ' + data.message);
+            }
+        })
+        .catch(error => {
+            alert('Error downloading JSON: ' + error);
+        });
+}
+</script>
+{% endblock %} 

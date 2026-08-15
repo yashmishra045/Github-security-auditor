@@ -1,0 +1,611 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="w-100">
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>
+        <i class="bi bi-arrow-left-short" style="cursor:pointer;" onclick="window.history.back()"></i>
+        {{ report_name|replace('_', ' ')|title }}
+        {% if not is_empty %}
+        <a href="{{ url_for('export_audit_csv', filename=report_type) }}?org_id={{ selected_org.id }}" class="btn btn-sm btn-outline-primary ms-3">
+             <i class="bi bi-download me-1"></i> Export to CSV
+         </a>
+        {% endif %}
+    </h2>
+    <div class="d-flex align-items-center gap-2">
+        <button class="btn btn-sm btn-outline-secondary" onclick="refreshData()" id="refreshBtn">
+            <i class="bi bi-arrow-clockwise"></i> Refresh
+        </button>
+        {% if not is_empty %}
+        <span class="badge bg-secondary" id="lastUpdated">{{ report_data[0].timestamp }}</span>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row" id="mainContent">
+    <div class="col-md-12">
+        {% if is_empty %}
+        <div class="card text-center py-5">
+            <div class="card-body">
+                <i class="bi bi-clipboard-data fs-1 text-muted mb-3"></i>
+                <h4 class="text-muted">No Audit Data Available</h4>
+                <p class="text-muted mb-4">This audit hasn't been run yet. Start an audit to see results here.</p>
+                <button class="btn btn-primary" onclick="runAudit('{{ report_type }}')">
+                    <i class="bi bi-play-circle me-2"></i>Run {{ report_name }} Audit
+                </button>
+            </div>
+        </div>
+        {% else %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h4>Audit Summary</h4>
+            </div>
+            <div class="card-body" id="summaryContent">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h5>Status Summary</h5>
+                        <ul class="list-group mb-3" id="statusSummary">
+                            {% for status, count in audit_summary.status_counts.items() %}
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    {{ status|title }}
+                                    <span class="badge bg-primary rounded-pill">{{ count }}</span>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h5>Severity Summary</h5>
+                        <ul class="list-group mb-3" id="severitySummary">
+                            {% for severity, count in audit_summary.severity_counts.items() %}
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    {{ severity|title }}
+                                    <span class="badge bg-primary rounded-pill">{{ count }}</span>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="chart-container" style="height: 200px;">
+                            <canvas id="auditStatusChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="chart-container" style="height: 200px;">
+                            <canvas id="severityChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0">Detailed Results</h4>
+                    <div class="d-flex gap-2 align-items-center">
+                        <div class="input-group" style="width: 200px;">
+                            <input type="text" class="form-control form-control-sm" id="searchFilter" placeholder="Search...">
+                            <button class="btn btn-outline-secondary btn-sm" type="button" onclick="clearFilters()">
+                                <i class="bi bi-x"></i>
+                            </button>
+                        </div>
+                        <select class="form-select form-select-sm" id="taskFilter" style="width: 150px;">
+                            <option value="">All Tasks</option>
+                        </select>
+                        <select class="form-select form-select-sm" id="statusFilter" style="width: 120px;">
+                            <option value="">All Status</option>
+                            <option value="compliant">Compliant</option>
+                            <option value="non-compliant">Non-Compliant</option>
+                            <option value="error">Error</option>
+                            <option value="pending">Pending</option>
+                        </select>
+                        <select class="form-select form-select-sm" id="severityFilter" style="width: 120px;">
+                            <option value="">All Severity</option>
+                            <option value="critical">Critical</option>
+                            <option value="high">High</option>
+                            <option value="medium">Medium</option>
+                            <option value="low">Low</option>
+                            <option value="info">Info</option>
+                        </select>
+                        <span class="badge bg-primary" id="filterCount">Loading...</span>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive" style="height: 600px; overflow-y: auto;" id="auditTableContainer">
+                    <table class="table table-sm table-hover mb-0" id="auditTable">
+                        <thead class="table-light sticky-top">
+                            <tr>
+                                <th style="width: 25%;">Task</th>
+                                <th style="width: 20%;">Entity</th>
+                                <th style="width: 8%;">Status</th>
+                                <th style="width: 8%;">Severity</th>
+                                <th style="width: 25%;">Reason</th>
+                                <th style="width: 14%;">Remediation</th>
+                            </tr>
+                        </thead>
+                        <tbody id="auditTableBody">
+                            <tr>
+                                <td colspan="6" class="text-center py-4">
+                                    <div class="spinner-border spinner-border-sm me-2"></div>
+                                    Loading audit data...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="d-flex justify-content-between align-items-center p-3 border-top">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="text-muted">Show</span>
+                        <select class="form-select form-select-sm" id="perPageSelect" style="width: 80px;">
+                            <option value="25">25</option>
+                            <option value="50" selected>50</option>
+                            <option value="100">100</option>
+                        </select>
+                        <span class="text-muted">per page</span>
+                    </div>
+                    <div id="paginationInfo" class="text-muted">-</div>
+                    <nav>
+                        <ul class="pagination pagination-sm mb-0" id="pagination">
+                            <!-- Pagination will be generated here -->
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+    let refreshInterval;
+    
+    document.addEventListener('DOMContentLoaded', function () {
+        {% if not is_empty %}
+        // Initialize charts with error handling
+        try {
+            initAuditDetailCharts({{ report_data| tojson | safe }});
+        } 
+        catch (error) {
+            console.error('Error initializing charts:', error);
+        }
+        
+        // Start auto-refresh every 30 seconds
+        refreshInterval = setInterval(refreshData, 30000);
+        {% endif %}
+        
+        // Initialize optimized audit data loading
+        initAuditDataTable();
+    });
+    
+    function refreshData() {
+        const refreshBtn = document.getElementById('refreshBtn');
+        const originalContent = refreshBtn.innerHTML;
+        refreshBtn.innerHTML = '<i class="bi bi-arrow-clockwise spin"></i> Refreshing...';
+        refreshBtn.disabled = true;
+        
+        // Refresh both summary and current page data
+        Promise.all([
+            loadAuditSummary(),
+            loadAuditData(currentPage)
+        ]).then(() => {
+            const lastUpdated = document.getElementById('lastUpdated');
+            if (lastUpdated) {
+                lastUpdated.textContent = new Date().toLocaleString();
+            }
+        }).catch(error => {
+            console.error('Error refreshing data:', error);
+        }).finally(() => {
+            refreshBtn.innerHTML = originalContent;
+            refreshBtn.disabled = false;
+        });
+    }
+    
+    function updateContent(data) {
+        // Update summary counts
+        updateSummary(data.audit_summary);
+        
+        // Refresh current page data
+        loadAuditData(currentPage);
+        
+        // Reinitialize charts if data is available
+        if (data.report_data) {
+            try {
+                initAuditDetailCharts(data.report_data);
+            } catch (error) {
+                console.error('Error updating charts:', error);
+            }
+        }
+    }
+    
+    function updateSummary(summary) {
+        const statusSummary = document.getElementById('statusSummary');
+        const severitySummary = document.getElementById('severitySummary');
+        
+        if (statusSummary) {
+            statusSummary.innerHTML = '';
+            Object.entries(summary.status_counts).forEach(([status, count]) => {
+                const li = document.createElement('li');
+                li.className = 'list-group-item d-flex justify-content-between align-items-center';
+                li.innerHTML = `${status.charAt(0).toUpperCase() + status.slice(1)} <span class="badge bg-primary rounded-pill">${count}</span>`;
+                statusSummary.appendChild(li);
+            });
+        }
+        
+        if (severitySummary) {
+            severitySummary.innerHTML = '';
+            Object.entries(summary.severity_counts).forEach(([severity, count]) => {
+                const li = document.createElement('li');
+                li.className = 'list-group-item d-flex justify-content-between align-items-center';
+                li.innerHTML = `${severity.charAt(0).toUpperCase() + severity.slice(1)} <span class="badge bg-primary rounded-pill">${count}</span>`;
+                severitySummary.appendChild(li);
+            });
+        }
+    }
+    
+    function updateResults(reportData) {
+        // For the new paginated system, we just reload the current page
+        loadAuditData(currentPage);
+    }
+    
+    function showEmptyState() {
+        document.getElementById('mainContent').innerHTML = `
+            <div class="col-md-12">
+                <div class="card text-center py-5">
+                    <div class="card-body">
+                        <i class="bi bi-clipboard-data fs-1 text-muted mb-3"></i>
+                        <h4 class="text-muted">No Audit Data Available</h4>
+                        <p class="text-muted mb-4">This audit hasn't been run yet. Start an audit to see results here.</p>
+                        <button class="btn btn-primary" onclick="runAudit('{{ report_type }}')">
+                            <i class="bi bi-play-circle me-2"></i>Run {{ report_name }} Audit
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+    
+    function runAudit(auditType) {
+        fetch('/run-audit', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                type: auditType,
+                org_id: {{ selected_org.id }}
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                alert('Audit started successfully! Results will appear here when complete.');
+                // Start checking for results
+                setTimeout(() => {
+                    refreshData();
+                }, 5000);
+            } else {
+                alert('Error starting audit: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error starting audit:', error);
+            alert('Error starting audit. Please try again.');
+        });
+    }
+    
+    // Cleanup on page unload
+    window.addEventListener('beforeunload', function() {
+        if (refreshInterval) {
+            clearInterval(refreshInterval);
+        }
+    });
+    
+    // Optimized audit data table with server-side pagination
+    let currentPage = 1;
+    let perPage = 50;
+    let totalRecords = 0;
+    let filterTimeout;
+    
+    function initAuditDataTable() {
+        // Load initial summary and task list
+        loadAuditSummary();
+        
+        // Load first page of data
+        loadAuditData(1);
+        
+        // Set up event listeners
+        setupEventListeners();
+    }
+    
+    function loadAuditSummary() {
+        fetch(`/api/audit-summary/{{ report_type }}?org_id={{ selected_org.id }}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    // Populate task filter
+                    const taskFilter = document.getElementById('taskFilter');
+                    taskFilter.innerHTML = '<option value="">All Tasks</option>';
+                    data.tasks.forEach(task => {
+                        const option = document.createElement('option');
+                        option.value = task;
+                        option.textContent = task;
+                        taskFilter.appendChild(option);
+                    });
+                    
+                    // Update summary if elements exist
+                    updateSummary(data.audit_summary);
+                }
+            })
+            .catch(error => console.error('Error loading audit summary:', error));
+    }
+    
+    function loadAuditData(page = 1) {
+        const params = new URLSearchParams({
+            org_id: {{ selected_org.id }},
+            page: page,
+            per_page: perPage,
+            task: document.getElementById('taskFilter')?.value || '',
+            status: document.getElementById('statusFilter')?.value || '',
+            severity: document.getElementById('severityFilter')?.value || '',
+            search: document.getElementById('searchFilter')?.value || ''
+        });
+        
+        // Show loading state
+        const tbody = document.getElementById('auditTableBody');
+        if (page === 1) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="6" class="text-center py-4">
+                        <div class="spinner-border spinner-border-sm me-2"></div>
+                        Loading audit data...
+                    </td>
+                </tr>
+            `;
+        }
+        
+        fetch(`/api/audit-paginated/{{ report_type }}?${params}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    currentPage = data.page;
+                    totalRecords = data.total;
+                    
+                    renderTableData(data.data);
+                    updatePagination(data.page, data.total_pages, data.total);
+                    updateFilterCount(data.total);
+                } else if (data.status === 'empty') {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="6" class="text-center py-4 text-muted">
+                                <i class="bi bi-inbox fs-1 mb-3"></i><br>
+                                No audit data available
+                            </td>
+                        </tr>
+                    `;
+                    updatePagination(1, 1, 0);
+                    updateFilterCount(0);
+                }
+            })
+            .catch(error => {
+                console.error('Error loading audit data:', error);
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="text-center py-4 text-danger">
+                            <i class="bi bi-exclamation-triangle me-2"></i>
+                            Error loading data. Please try again.
+                        </td>
+                    </tr>
+                `;
+            });
+    }
+    
+    function renderTableData(data) {
+        const tbody = document.getElementById('auditTableBody');
+        
+        if (data.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="6" class="text-center py-4 text-muted">
+                        No results found for current filters
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+        
+        tbody.innerHTML = data.map(row => {
+            const statusBadge = getStatusBadge(row.status);
+            const severityBadge = getSeverityBadge(row.severity);
+            
+            return `
+                <tr style="cursor: pointer;" onclick="showFullDetails('${escapeHtml(row.entity)}', '${escapeHtml(row.reason)}', '${escapeHtml(row.remediation)}', '${row.status}', '${row.severity}')">
+                    <td class="text-truncate" style="max-width: 200px;" title="${escapeHtml(row.task)}">${escapeHtml(row.task)}</td>
+                    <td class="text-truncate" style="max-width: 150px;" title="${escapeHtml(row.entity)}">${escapeHtml(row.entity)}</td>
+                    <td>${statusBadge}</td>
+                    <td>${severityBadge}</td>
+                    <td class="text-truncate" style="max-width: 200px;" title="${escapeHtml(row.reason)}">${escapeHtml(row.reason)}</td>
+                    <td class="text-truncate" style="max-width: 120px;" title="${escapeHtml(row.remediation || '')}">${row.remediation ? escapeHtml(row.remediation) : '<small class="text-muted">-</small>'}</td>
+                </tr>
+            `;
+        }).join('');
+    }
+    
+    function getStatusBadge(status) {
+        const badges = {
+            'compliant': '<span class="badge bg-success">✓</span>',
+            'non-compliant': '<span class="badge bg-warning">⚠</span>',
+            'pending': '<span class="badge bg-secondary">⏳</span>',
+            'error': '<span class="badge bg-danger">✗</span>'
+        };
+        return badges[status?.toLowerCase()] || '<span class="badge bg-secondary">?</span>';
+    }
+    
+    function getSeverityBadge(severity) {
+        const badges = {
+            'critical': '<span class="badge bg-danger">C</span>',
+            'high': '<span class="badge bg-danger">H</span>',
+            'medium': '<span class="badge bg-warning">M</span>',
+            'low': '<span class="badge bg-success">L</span>',
+            'info': '<span class="badge bg-info">I</span>'
+        };
+        return badges[severity?.toLowerCase()] || '<span class="badge bg-secondary">?</span>';
+    }
+    
+    function updatePagination(page, totalPages, total) {
+        const pagination = document.getElementById('pagination');
+        const paginationInfo = document.getElementById('paginationInfo');
+        
+        // Update info
+        const start = (page - 1) * perPage + 1;
+        const end = Math.min(page * perPage, total);
+        paginationInfo.textContent = `Showing ${start}-${end} of ${total} results`;
+        
+        // Generate pagination
+        let paginationHTML = '';
+        
+        // Previous button
+        paginationHTML += `
+            <li class="page-item ${page === 1 ? 'disabled' : ''}">
+                <a class="page-link" href="#" onclick="loadAuditData(${page - 1}); return false;">
+                    <i class="bi bi-chevron-left"></i>
+                </a>
+            </li>
+        `;
+        
+        // Page numbers (show max 5 pages)
+        const startPage = Math.max(1, page - 2);
+        const endPage = Math.min(totalPages, startPage + 4);
+        
+        for (let i = startPage; i <= endPage; i++) {
+            paginationHTML += `
+                <li class="page-item ${i === page ? 'active' : ''}">
+                    <a class="page-link" href="#" onclick="loadAuditData(${i}); return false;">${i}</a>
+                </li>
+            `;
+        }
+        
+        // Next button
+        paginationHTML += `
+            <li class="page-item ${page === totalPages ? 'disabled' : ''}">
+                <a class="page-link" href="#" onclick="loadAuditData(${page + 1}); return false;">
+                    <i class="bi bi-chevron-right"></i>
+                </a>
+            </li>
+        `;
+        
+        pagination.innerHTML = paginationHTML;
+    }
+    
+    function updateFilterCount(total) {
+        const filterCount = document.getElementById('filterCount');
+        const hasFilters = document.getElementById('taskFilter')?.value || 
+                          document.getElementById('statusFilter')?.value || 
+                          document.getElementById('severityFilter')?.value || 
+                          document.getElementById('searchFilter')?.value;
+        
+        if (hasFilters) {
+            filterCount.textContent = `${total} Filtered`;
+            filterCount.className = 'badge bg-warning';
+        } else {
+            filterCount.textContent = `${total} Total`;
+            filterCount.className = 'badge bg-primary';
+        }
+    }
+    
+    function setupEventListeners() {
+        // Filter change handlers with debouncing
+        ['taskFilter', 'statusFilter', 'severityFilter'].forEach(id => {
+            const element = document.getElementById(id);
+            if (element) {
+                element.addEventListener('change', () => {
+                    clearTimeout(filterTimeout);
+                    filterTimeout = setTimeout(() => loadAuditData(1), 300);
+                });
+            }
+        });
+        
+        // Search input with debouncing
+        const searchFilter = document.getElementById('searchFilter');
+        if (searchFilter) {
+            searchFilter.addEventListener('input', () => {
+                clearTimeout(filterTimeout);
+                filterTimeout = setTimeout(() => loadAuditData(1), 500);
+            });
+        }
+        
+        // Per page change handler
+        const perPageSelect = document.getElementById('perPageSelect');
+        if (perPageSelect) {
+            perPageSelect.addEventListener('change', (e) => {
+                perPage = parseInt(e.target.value);
+                loadAuditData(1);
+            });
+        }
+    }
+    
+    function clearFilters() {
+        document.getElementById('taskFilter').value = '';
+        document.getElementById('statusFilter').value = '';
+        document.getElementById('severityFilter').value = '';
+        document.getElementById('searchFilter').value = '';
+        loadAuditData(1);
+    }
+    
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text || '';
+        return div.innerHTML;
+    }
+    
+    function showFullDetails(entity, reason, remediation, status, severity) {
+        const modal = document.createElement('div');
+        modal.className = 'modal fade';
+        modal.innerHTML = `
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Full Details</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <strong>Entity:</strong><br>
+                            <code class="text-break">${entity}</code>
+                        </div>
+                        <div class="mb-3">
+                            <strong>Status:</strong> <span class="badge bg-${status === 'compliant' ? 'success' : status === 'non-compliant' ? 'warning' : status === 'pending' ? 'secondary' : 'danger'}">${status}</span>
+                        </div>
+                        <div class="mb-3">
+                            <strong>Severity:</strong> <span class="badge bg-${severity === 'critical' || severity === 'high' ? 'danger' : severity === 'medium' ? 'warning' : severity === 'low' ? 'success' : 'info'}">${severity}</span>
+                        </div>
+                        <div class="mb-3">
+                            <strong>Reason:</strong><br>
+                            <div class="text-break">${reason}</div>
+                        </div>
+                        <div class="mb-3">
+                            <strong>Remediation:</strong><br>
+                            <div class="text-break">${remediation || 'No remediation provided'}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        document.body.appendChild(modal);
+        const bsModal = new bootstrap.Modal(modal);
+        bsModal.show();
+        
+        modal.addEventListener('hidden.bs.modal', () => {
+            modal.remove();
+        });
+    }
+</script>
+{% endblock %}
+
+</div>
+{% endblock %}
